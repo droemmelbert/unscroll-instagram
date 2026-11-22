@@ -4,6 +4,9 @@ const defaults = { enabled: true, hideHome: false, disableStories: false };
 const powerButton = document.querySelector("#powerButton");
 const settingsList = document.querySelector("#settingsList");
 const checkboxes = document.querySelectorAll("input[type=checkbox][data-setting]");
+const version = document.querySelector("#version");
+
+version.textContent = `v${api.runtime.getManifest().version}`;
 
 const updateControls = (on) => {
   powerButton.classList.toggle("on", on);

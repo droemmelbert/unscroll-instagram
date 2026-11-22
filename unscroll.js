@@ -8,6 +8,8 @@ let ready = false;
 let href = "";
 let suggestedDone = false;
 let suggestedTries = 0;
+let redirectAt = 0;
+const REDIRECT_RETRY_MS = 10000;
 
 const style = document.createElement("style");
 style.textContent = `
@@ -199,7 +201,14 @@ function apply() {
   const to = hideHome ? inbox : following;
   const leaveFeed = hideHome ? feed : feed && !onFollowing;
   if (reels || leaveFeed || (stories && disableStories)) {
-    if (!location.href.startsWith(to)) location.replace(to);
+    // Issue the redirect only once and let it finish. Calling location.replace()
+    // again on every tick while the navigation is still pending aborts and
+    // restarts it, which loops forever when Instagram responds slower than the
+    // tick interval.
+    if (!location.href.startsWith(to) && Date.now() - redirectAt > REDIRECT_RETRY_MS) {
+      redirectAt = Date.now();
+      location.replace(to);
+    }
     return;
   }
 
