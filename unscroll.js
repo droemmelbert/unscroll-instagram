@@ -4,12 +4,22 @@ const root = document.documentElement;
 let enabled = true;
 let hideHome = false;
 let disableStories = false;
+let allowDmReels = true;
 let ready = false;
 let href = "";
 let suggestedDone = false;
 let suggestedTries = 0;
 let redirectAt = 0;
 const REDIRECT_RETRY_MS = 10000;
+
+// Exception: a single reel (/reels/<id>/) opened from the DM page is allowed.
+// Scrolling to another reel changes the URL again, so that one is redirected.
+const REEL_ITEM = /^\/reels?\/[^/]+/;
+let prevPath = location.pathname;
+let allowedReelPath =
+  REEL_ITEM.test(location.pathname) && /instagram\.com\/direct\//.test(document.referrer)
+    ? location.pathname
+    : null;
 
 const style = document.createElement("style");
 style.textContent = `
@@ -186,7 +196,7 @@ function apply() {
   const feed = path === "/";
   const onFollowing = search.includes("variant=following");
   const onDirect = path.startsWith("/direct");
-  const reels = path.startsWith("/reels");
+  const reels = path.startsWith("/reels") && !(allowDmReels && path === allowedReelPath);
   const stories = path.startsWith("/stories");
   const explore = path.startsWith("/explore");
 
@@ -243,6 +253,12 @@ function apply() {
 }
 
 function tick() {
+  if (location.pathname !== prevPath) {
+    if (REEL_ITEM.test(location.pathname) && prevPath.startsWith("/direct")) {
+      allowedReelPath = location.pathname;
+    }
+    prevPath = location.pathname;
+  }
   if (location.href !== href) {
     href = location.href;
     suggestedDone = false;
@@ -255,6 +271,7 @@ function loadSettings(s) {
   enabled = s.enabled ?? true;
   hideHome = s.hideHome ?? false;
   disableStories = s.disableStories ?? false;
+  allowDmReels = s.allowDmReels ?? true;
   ready = true;
   href = "";
   suggestedDone = false;
@@ -262,13 +279,14 @@ function loadSettings(s) {
   tick();
 }
 
-api.storage.sync.get(["enabled", "hideHome", "disableStories"]).then(loadSettings);
+api.storage.sync.get(["enabled", "hideHome", "disableStories", "allowDmReels"]).then(loadSettings);
 
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync") return;
   if (changes.enabled) enabled = changes.enabled.newValue ?? true;
   if (changes.hideHome) hideHome = changes.hideHome.newValue ?? false;
   if (changes.disableStories) disableStories = changes.disableStories.newValue ?? false;
+  if (changes.allowDmReels) allowDmReels = changes.allowDmReels.newValue ?? true;
   href = "";
   suggestedDone = false;
   suggestedTries = 0;

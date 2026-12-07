@@ -1,5 +1,5 @@
 const api = globalThis.browser ?? globalThis.chrome;
-const defaults = { enabled: true, hideHome: false, disableStories: false };
+const defaults = { enabled: true, hideHome: false, disableStories: false, allowDmReels: true };
 
 const powerButton = document.querySelector("#powerButton");
 const settingsList = document.querySelector("#settingsList");
