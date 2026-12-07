@@ -11,6 +11,15 @@ let suggestedTries = 0;
 let redirectAt = 0;
 const REDIRECT_RETRY_MS = 10000;
 
+// Exception: a single reel (/reels/<id>/) opened from the DM page is allowed.
+// Scrolling to another reel changes the URL again, so that one is redirected.
+const REEL_ITEM = /^\/reels?\/[^/]+/;
+let prevPath = location.pathname;
+let allowedReelPath =
+  REEL_ITEM.test(location.pathname) && /instagram\.com\/direct\//.test(document.referrer)
+    ? location.pathname
+    : null;
+
 const style = document.createElement("style");
 style.textContent = `
 html.unscroll a[href="/reels/"],
@@ -186,7 +195,7 @@ function apply() {
   const feed = path === "/";
   const onFollowing = search.includes("variant=following");
   const onDirect = path.startsWith("/direct");
-  const reels = path.startsWith("/reels");
+  const reels = path.startsWith("/reels") && path !== allowedReelPath;
   const stories = path.startsWith("/stories");
   const explore = path.startsWith("/explore");
 
@@ -243,6 +252,12 @@ function apply() {
 }
 
 function tick() {
+  if (location.pathname !== prevPath) {
+    if (REEL_ITEM.test(location.pathname) && prevPath.startsWith("/direct")) {
+      allowedReelPath = location.pathname;
+    }
+    prevPath = location.pathname;
+  }
   if (location.href !== href) {
     href = location.href;
     suggestedDone = false;
