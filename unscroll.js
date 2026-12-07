@@ -4,6 +4,7 @@ const root = document.documentElement;
 let enabled = true;
 let hideHome = false;
 let disableStories = false;
+let allowDmReels = true;
 let ready = false;
 let href = "";
 let suggestedDone = false;
@@ -195,7 +196,7 @@ function apply() {
   const feed = path === "/";
   const onFollowing = search.includes("variant=following");
   const onDirect = path.startsWith("/direct");
-  const reels = path.startsWith("/reels") && path !== allowedReelPath;
+  const reels = path.startsWith("/reels") && !(allowDmReels && path === allowedReelPath);
   const stories = path.startsWith("/stories");
   const explore = path.startsWith("/explore");
 
@@ -270,6 +271,7 @@ function loadSettings(s) {
   enabled = s.enabled ?? true;
   hideHome = s.hideHome ?? false;
   disableStories = s.disableStories ?? false;
+  allowDmReels = s.allowDmReels ?? true;
   ready = true;
   href = "";
   suggestedDone = false;
@@ -277,13 +279,14 @@ function loadSettings(s) {
   tick();
 }
 
-api.storage.sync.get(["enabled", "hideHome", "disableStories"]).then(loadSettings);
+api.storage.sync.get(["enabled", "hideHome", "disableStories", "allowDmReels"]).then(loadSettings);
 
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync") return;
   if (changes.enabled) enabled = changes.enabled.newValue ?? true;
   if (changes.hideHome) hideHome = changes.hideHome.newValue ?? false;
   if (changes.disableStories) disableStories = changes.disableStories.newValue ?? false;
+  if (changes.allowDmReels) allowDmReels = changes.allowDmReels.newValue ?? true;
   href = "";
   suggestedDone = false;
   suggestedTries = 0;
